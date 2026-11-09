@@ -99,6 +99,10 @@ class KernelRegisters : public Registers {
   // File descriptor of the opened device.
   FileDescriptor fd_ GUARDED_BY(mutex_){INVALID_FD_VALUE};
 
+  // true if the kernel driver asked for CSR writes below the host-interface block to go through
+  // APEX_IOCTL_REG_WRITE64 (CPU 64-bit stores are not atomic on this host). See apex_wide_write.h.
+  bool wide_via_ioctl_ GUARDED_BY(mutex_){false};
+
   // Mutex that guards fd_;
   mutable std::mutex mutex_;
 };

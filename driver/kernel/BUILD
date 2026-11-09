@@ -110,7 +110,10 @@ cc_library(
 cc_library(
     name = "kernel_registers",
     srcs = ["kernel_registers.cc"],
-    hdrs = ["kernel_registers.h"],
+    hdrs = [
+        "apex_wide_write.h",
+        "kernel_registers.h",
+    ],
     deps = [
         ":gasket_ioctl",
         "@com_google_absl//absl/strings:str_format",

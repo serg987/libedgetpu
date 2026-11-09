@@ -14,7 +14,9 @@
 
 #include "driver/kernel/kernel_registers.h"
 
+#include <errno.h>
 #include <fcntl.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -22,6 +24,7 @@
 #include <string>
 
 #include "absl/strings/str_format.h"
+#include "driver/kernel/apex_wide_write.h"
 #include "driver/registers/registers.h"
 #include "port/errors.h"
 #include "port/integral_types.h"
@@ -108,6 +111,25 @@ Status KernelRegisters::Open() {
     VLOG(3) << "Got map addr at 0x" << std::hex << region.registers;
   }
 
+#if defined(__linux__)
+  // Ask the kernel driver whether 64-bit CSR stores through the mmap are atomic on this host.
+  // EDGETPU_WIDE_WRITE=mmio|ioctl overrides the answer (debugging); default is the driver's answer.
+  wide_via_ioctl_ = false;
+  if (!read_only_) {
+    const char* force = getenv("EDGETPU_WIDE_WRITE");
+    ApexCaps caps = {};
+    bool have_caps = ioctl(fd_, APEX_IOCTL_GET_CAPS, &caps) == 0;
+    if (force != nullptr && strcmp(force, "ioctl") == 0) {
+      wide_via_ioctl_ = have_caps && (caps.flags & kApexCapRegWrite64);
+    } else if (force != nullptr && strcmp(force, "mmio") == 0) {
+      wide_via_ioctl_ = false;
+    } else {
+      wide_via_ioctl_ = have_caps && (caps.flags & kApexCapWideMmioUnsafe);
+    }
+    VLOG(1) << "Atomic 64-bit CSR writes via ioctl: " << wide_via_ioctl_;
+  }
+#endif
+
   return Status();  // OK
 }
 
@@ -186,6 +208,17 @@ Status KernelRegisters::Write(uint64 offset, uint64 value) {
   }
 
   ASSIGN_OR_RETURN(auto mmap_register, GetMappedOffset(offset, sizeof(uint64)));
+#if defined(__linux__)
+  if (wide_via_ioctl_ && IsWideCsrOffset(offset)) {
+    ApexRegWrite64 w{offset, value};
+    if (ioctl(fd_, APEX_IOCTL_REG_WRITE64, &w) != 0) {
+      return InternalError(StringPrintf(
+          "APEX_IOCTL_REG_WRITE64 failed at 0x%llx: %s",
+          static_cast<unsigned long long>(offset), strerror(errno)));  // NOLINT
+    }
+    return Status();  // OK
+  }
+#endif
   *reinterpret_cast<uint64*>(mmap_register) = value;
   VLOG(5) << StringPrintf(
       "Write: offset = 0x%016llx, value = 0x%016llx",
