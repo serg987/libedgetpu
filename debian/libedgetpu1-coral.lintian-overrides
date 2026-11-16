@@ -1,0 +1,2 @@
+# One package; the soname is libedgetpu.so.1 as in libedgetpu1-std/-max.
+libedgetpu1-coral: package-name-doesnt-match-sonames libedgetpu1

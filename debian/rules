@@ -7,8 +7,7 @@ LIBEDGETPU_BIN ?= out
 FILENAME := libedgetpu.so.1.0
 SONAME := libedgetpu.so.1
 LIB_DEV := debian/libedgetpu-dev/usr/lib/$(DEB_HOST_GNU_TYPE)
-LIB_STD := debian/libedgetpu1-std/usr/lib/$(DEB_HOST_GNU_TYPE)
-LIB_MAX := debian/libedgetpu1-max/usr/lib/$(DEB_HOST_GNU_TYPE)
+LIB := debian/libedgetpu1-coral/usr/lib/$(DEB_HOST_GNU_TYPE)
 
 ifeq ($(DEB_TARGET_ARCH),armhf)
   CPU := armv7a
@@ -27,13 +26,11 @@ override_dh_auto_install:
 	mkdir -p $(LIB_DEV)
 	ln -fs $(FILENAME) $(LIB_DEV)/libedgetpu.so
 
-	mkdir -p $(LIB_STD)
-	cp -f $(LIBEDGETPU_BIN)/throttled/$(CPU)/$(FILENAME) $(LIB_STD)/$(FILENAME)
-	ln -fs $(FILENAME) $(LIB_STD)/$(SONAME)
-
-	mkdir -p $(LIB_MAX)
-	cp -f $(LIBEDGETPU_BIN)/direct/$(CPU)/$(FILENAME) $(LIB_MAX)/$(FILENAME)
-	ln -fs $(FILENAME) $(LIB_MAX)/$(SONAME)
+	# The "direct" build: no compiled-in clock default. On PCIe the driver caps the clock
+	# (performance_limit); the "throttled" build only changed the USB default.
+	mkdir -p $(LIB)
+	cp -f $(LIBEDGETPU_BIN)/direct/$(CPU)/$(FILENAME) $(LIB)/$(FILENAME)
+	ln -fs $(FILENAME) $(LIB)/$(SONAME)
 
 # Use xz compression for compatibility with Debian
 override_dh_builddeb:

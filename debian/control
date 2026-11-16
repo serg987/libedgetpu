@@ -5,9 +5,10 @@ Build-Depends: debhelper (>= 9)
 Standards-Version: 3.9.6
 Homepage: https://coral.ai/
 
-Package: libedgetpu1-std
-Provides: libedgetpu1 (= ${binary:Version})
-Conflicts: libedgetpu1, libedgetpu1-legacy
+Package: libedgetpu1-coral
+Provides: libedgetpu1 (= ${binary:Version}), libedgetpu1-std (= ${binary:Version}), libedgetpu1-max (= ${binary:Version})
+Conflicts: libedgetpu1, libedgetpu1-legacy, libedgetpu1-std, libedgetpu1-max
+Replaces: libedgetpu1-std, libedgetpu1-max
 Section: misc
 Priority: optional
 Architecture: any
@@ -17,29 +18,21 @@ Depends: libc6,
          libstdc++6,
          libusb-1.0-0,
          ${misc:Depends}
-Description: Support library for Edge TPU
- Support library (standard speed) for the Edge TPU
+Recommends: gasket-dkms (>= 1.0-25)
+Description: Support library for Edge TPU (single package, clock set in the driver)
+ Edge TPU runtime with atomic 64-bit register writes through the driver on hosts that split
+ 64-bit stores (Allwinner A527). Replaces the libedgetpu1-std / libedgetpu1-max pair: on PCIe the
+ chip clock follows the application's request, capped by the driver's performance_limit option
+ (/etc/modprobe.d/apex.conf), so there is nothing to choose at install time.
+ .
+ USB Accelerators run at the maximum clock with this package and can get hot: keep them at an
+ ambient temperature of 25 C or less.
 
-Package: libedgetpu1-max
-Provides: libedgetpu1 (= ${binary:Version})
-Conflicts: libedgetpu1, libedgetpu1-legacy
-Section: misc
-Priority: optional
-Architecture: any
-Multi-Arch: same
-Depends: libc6,
-         libgcc-s1 | libgcc1,
-         libstdc++6,
-         libusb-1.0-0,
-         ${misc:Depends}
-Description: Support library for Edge TPU
- Support library (max speed) for the Edge TPU
-
-Package:libedgetpu-dev
+Package: libedgetpu-dev
 Section: libdevel
 Priority: optional
 Architecture: any
-Depends: libedgetpu1-std (= ${binary:Version}) | libedgetpu1 (= ${binary:Version}),
+Depends: libedgetpu1-coral (= ${binary:Version}) | libedgetpu1 (= ${binary:Version}),
          ${misc:Depends}
 Description: Development files for libedgetpu
  This package contains C++ Header files for libedgetpu.so

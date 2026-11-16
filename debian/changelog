@@ -1,3 +1,12 @@
+libedgetpu (16.0tf2.19.1-1coral2) stable; urgency=medium
+
+  * One binary package, libedgetpu1-coral, instead of libedgetpu1-std / libedgetpu1-max: the two differ only in
+    the USB clock default, and the PCIe clock limit is now a driver option (gasket-dkms >= 1.0-25,
+    performance_limit). No debconf question, so unattended installs work. Provides and replaces both old
+    packages.
+
+ -- Coral Dev <dev@localhost>  Mon, 16 Nov 2026 15:30:00 +0000
+
 libedgetpu (16.0tf2.19.1-1coral1) stable; urgency=medium
 
   * Atomic 64-bit CSR writes through the driver (APEX_IOCTL_REG_WRITE64) when the host splits 64-bit
