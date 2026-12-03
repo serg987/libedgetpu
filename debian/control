@@ -18,15 +18,16 @@ Depends: libc6,
          libstdc++6,
          libusb-1.0-0,
          ${misc:Depends}
-Recommends: gasket-dkms (>= 1.0-25)
+Recommends: gasket-dkms (>= 1.0-26)
 Description: Support library for Edge TPU (single package, clock set in the driver)
  Edge TPU runtime with atomic 64-bit register writes through the driver on hosts that split
  64-bit stores (Allwinner A527). Replaces the libedgetpu1-std / libedgetpu1-max pair: on PCIe the
  chip clock follows the application's request, capped by the driver's performance_limit option
  (/etc/modprobe.d/apex.conf), so there is nothing to choose at install time.
  .
- USB Accelerators run at the maximum clock with this package and can get hot: keep them at an
- ambient temperature of 25 C or less.
+ USB Accelerators: this package contains the maximum-clock library. Installing it over libedgetpu1-std raises a
+ USB Accelerator's default clock, so keep it at an ambient temperature of 25 C or less (35 C with the standard
+ clock). The driver's performance_limit cannot cap a USB device.
 
 Package: libedgetpu-dev
 Section: libdevel

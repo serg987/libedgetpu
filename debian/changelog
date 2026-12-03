@@ -1,3 +1,13 @@
+libedgetpu (16.0tf2.19.1-1coral3) stable; urgency=medium
+
+  * Opening a device fails when the driver's capability query fails for any reason other than ENOTTY (a driver
+    without the ioctl), instead of silently writing through the mapping, which corrupts registers on hosts that
+    split 64-bit stores. EDGETPU_WIDE_WRITE=mmio still forces the mapping.
+  * Packaging note: libedgetpu1-coral replaces libedgetpu1-std with the maximum-clock USB default (ambient 25 C or
+    less for a USB Accelerator); PCIe devices are limited by the driver's performance_limit.
+
+ -- Coral Dev <dev@localhost>  Wed, 02 Dec 2026 04:39:02 +0000
+
 libedgetpu (16.0tf2.19.1-1coral2) stable; urgency=medium
 
   * One binary package, libedgetpu1-coral, instead of libedgetpu1-std / libedgetpu1-max: the two differ only in

@@ -119,6 +119,27 @@ Status KernelRegisters::Open() {
     const char* force = getenv("EDGETPU_WIDE_WRITE");
     ApexCaps caps = {};
     bool have_caps = ioctl(fd_, APEX_IOCTL_GET_CAPS, &caps) == 0;
+    const int caps_errno = have_caps ? 0 : errno;
+    // ENOTTY: a driver without this ioctl, which is the case for every earlier version; keep writing through the
+    // mapping as they always did. Any other failure (a sandbox denying the ioctl, say) leaves the host's behavior
+    // unknown, and on a host that splits 64-bit stores the registers would be corrupted silently: refuse to open.
+    if (!have_caps && caps_errno != ENOTTY &&
+        (force == nullptr || strcmp(force, "mmio") != 0)) {
+      for (auto& region : mmap_region_) {
+        if (region.registers != nullptr) {
+          Status unmap_status = UnmapRegion(fd_, region);
+          if (!unmap_status.ok()) {
+            LOG(ERROR) << unmap_status;
+          }
+          region.registers = nullptr;
+        }
+      }
+      close(fd_);
+      fd_ = INVALID_FD_VALUE;
+      return InternalError(StringPrintf(
+          "APEX_IOCTL_GET_CAPS failed: %s (set EDGETPU_WIDE_WRITE=mmio to skip the query)",
+          strerror(caps_errno)));  // NOLINT
+    }
     if (force != nullptr && strcmp(force, "ioctl") == 0) {
       wide_via_ioctl_ = have_caps && (caps.flags & kApexCapRegWrite64);
     } else if (force != nullptr && strcmp(force, "mmio") == 0) {
