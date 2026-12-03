@@ -1,3 +1,42 @@
+# Edge TPU runtime library (libedgetpu): `coral-modern` branch (Allwinner A527 / Radxa Cubie A5E)
+
+This is a personal fork of [feranick/libedgetpu](https://github.com/feranick/libedgetpu). Its `coral-modern` branch is
+the default branch here. It is the runtime that goes with the A527 driver in
+[serg987/gasket-driver](https://github.com/serg987/gasket-driver) (`coral-modern` branch), and that repository holds
+the install guide ([docs/INSTALL.md](https://github.com/serg987/gasket-driver/blob/coral-modern/docs/INSTALL.md)) and the
+script that builds both packages into one bundle.
+
+What differs from upstream is the Debian packaging:
+
+- **One package, `libedgetpu1-coral`**, replaces `libedgetpu1-std` and `libedgetpu1-max` (it `Provides`, `Conflicts` with
+  and `Replaces` them). On PCIe Corals the "std" and "max" libraries behave identically; the clock limit is the
+  driver's `performance_limit` option. The package installs only the "direct" library, so there is no debconf prompt
+  or licence question, and unattended installation works.
+- `Recommends: gasket-dkms (>= 1.0-26)`.
+- **USB Accelerators:** the package contains the maximum-clock library. Installing it in place of `libedgetpu1-std`
+  raises a USB Accelerator's default clock, so keep such a device at an ambient temperature of 25 °C or less (see the
+  upstream note below). The driver's `performance_limit` only caps PCIe devices.
+
+- **A small runtime change for hosts that split 64-bit stores** (`driver/kernel/kernel_registers.cc`,
+  `apex_wide_write.h`). The Allwinner A527 turns each 64-bit store to the PCIe window into two 32-bit writes, which
+  corrupts the Edge TPU's control registers. At open, the library asks the kernel driver (`APEX_IOCTL_GET_CAPS`)
+  whether that is the case, and if so sends writes to the affected register windows through
+  `APEX_IOCTL_REG_WRITE64`, which the driver performs atomically. With an unmodified driver or on hosts without the
+  problem (x86-64) the ioctl answers "not supported" or "not needed" and the library writes through the mapping as
+  before; the performance on x86-64 is unchanged. `EDGETPU_WIDE_WRITE=mmio|ioctl` forces either path, for debugging. If the query fails for any reason other than
+  "ioctl not supported" (for example a sandbox that denies it), opening the device fails, because writing through the
+  mapping could silently corrupt registers on such a host.
+
+| This repository | gasket-driver |
+|---|---|
+| `libedgetpu1-coral` 16.0tf2.19.1-1coral3 | `gasket-dkms` 1.0-26.0coral1 or later (the library works with older drivers, but not on the A527) |
+
+The branch is rebased on `feranick/libedgetpu` when upstream changes and is not meant for submission upstream.
+
+---
+
+## Upstream README
+
 # Edge TPU runtime library (libedgetpu)
 
 This repo contains the source code for the userspace
